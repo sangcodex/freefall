@@ -74,7 +74,7 @@ struct OverlayRootView: View {
         let tip = local(pose.tip)
         let center = CGPoint(x: tip.x + Theme.Buddy.tipToCenter.width, y: tip.y + Theme.Buddy.tipToCenter.height)
         let onThisScreen = CGRect(origin: .zero, size: size).insetBy(dx: -60, dy: -60).contains(tip)
-        let ownsPill = PillPlacement.owner(tip: pose.tip, screens: screens).map { $0 == index } ?? true
+        let showsPill = PillPlacement.showsPill(tip: pose.tip, screens: screens, index: index, fallbackOnScreen: onThisScreen)
         let visible = screens.indices.contains(index)
             ? screens[index].visible.offsetBy(dx: -origin.x, dy: -origin.y) : CGRect(origin: .zero, size: size)
         let pillCenter = PillPlacement.center(body: center, size: pillSize, visible: visible)
@@ -120,7 +120,7 @@ struct OverlayRootView: View {
             }
             // Pill: under the body centre, kept inside this screen's visible
             // frame (PillPlacement), on one screen only.
-            if model.visible && onThisScreen && ownsPill {
+            if model.visible && showsPill {
                 PillContent(model: model, time: pose.time)
                     .background(GeometryReader { g in
                         Color.clear.preference(key: PillFrameKey.self, value: g.frame(in: .named("overlay")))
@@ -135,7 +135,7 @@ struct OverlayRootView: View {
             if !r.isNull { pillSize = r.size }
             // Only the screen that shows the pill clears it, so a screen that
             // just gave the pill to another never drops its click rect.
-            if r.isNull && !ownsPill { return }
+            if r.isNull && !showsPill { return }
             model.pillRect = r.isNull ? nil : r.offsetBy(dx: origin.x, dy: origin.y)
         }
         .accessibilityHidden(model.confirm == nil)

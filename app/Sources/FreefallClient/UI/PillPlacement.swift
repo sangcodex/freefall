@@ -40,6 +40,14 @@ enum PillPlacement {
         return screens.indices.min { distance(screens[$0].bounds) < distance(screens[$1].bounds) }
     }
 
+    /// Whether screen `index` should show the pill: when screen geometry is
+    /// known, the single owning screen (`owner`) always shows it — even when
+    /// `tip` lies well past its edge — so Cancel and Now stay clamped on
+    /// screen; without screen geometry, fall back to `fallbackOnScreen`.
+    static func showsPill(tip: CGPoint, screens: [Screen], index: Int, fallbackOnScreen: Bool) -> Bool {
+        owner(tip: tip, screens: screens).map { $0 == index } ?? fallbackOnScreen
+    }
+
     /// Pill centre for a buddy body centre `c`: centred under the body; above
     /// it when there is no room below; then moved the least to lie inside
     /// `visible` less `margin`. A pill wider than the screen keeps its right
