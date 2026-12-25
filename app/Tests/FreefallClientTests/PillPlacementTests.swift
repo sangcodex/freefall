@@ -101,6 +101,27 @@ import Testing
         #expect(PillPlacement.owner(tip: CGPoint(x: -40, y: 500), screens: screens) == 0)
     }
 
+    @Test func farOffScreenTargetStillShowsPillOnNearestScreen() {
+        let right = PillPlacement.Screen(bounds: CGRect(x: 1440, y: 0, width: 1920, height: 1080),
+                                         visible: CGRect(x: 1440, y: 25, width: 1920, height: 1055))
+        let screens = [Self.main, right]
+        // More than 60 pt off the nearest edge: `onThisScreen` is false, yet
+        // the nearest owning screen must still show the clamped pill.
+        let farLeft = CGPoint(x: -120, y: 500)
+        #expect(PillPlacement.showsPill(tip: farLeft, screens: screens, index: 0, fallbackOnScreen: false))
+        #expect(!PillPlacement.showsPill(tip: farLeft, screens: screens, index: 1, fallbackOnScreen: false))
+        #expect(onScreen(frame(for: farLeft, on: Self.main), Self.main))
+
+        let farRight = CGPoint(x: 3500, y: 500)
+        #expect(!PillPlacement.showsPill(tip: farRight, screens: screens, index: 0, fallbackOnScreen: false))
+        #expect(PillPlacement.showsPill(tip: farRight, screens: screens, index: 1, fallbackOnScreen: false))
+        #expect(onScreen(frame(for: farRight, on: right), right))
+
+        // Without screen geometry, falls back to the caller's on-screen check.
+        #expect(PillPlacement.showsPill(tip: farLeft, screens: [], index: 0, fallbackOnScreen: true))
+        #expect(!PillPlacement.showsPill(tip: farLeft, screens: [], index: 0, fallbackOnScreen: false))
+    }
+
     @Test func visibleFrameInQuartzPoints() {
         // A 1920 x 1080 screen above the 900 pt primary, Dock on the primary.
         let above = CGRect(x: -200, y: 900, width: 1920, height: 1055)  // AppKit: menu bar on top
