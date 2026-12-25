@@ -105,6 +105,21 @@ def test_broad_changes_and_size_changes_still_count():
     assert g.rect == [0, 0, W // 2, H // 2]  # a new size: the whole frame
 
 
+@pytest.mark.parametrize("after_size", [(W // 2, H // 2), (200, 100)])
+def test_uniform_and_equal_byte_size_changes_update_the_baseline(after_size):
+    before_size = (W, H) if after_size == (W // 2, H // 2) else (100, 200)
+    g = ChangeGate(heartbeat_s=60.0)
+    assert g.check(Image.new("RGB", before_size, "white"), 0.0)[:2] == (True, True)
+    # Same uniform pixels (even identical byte length when transposed), new size.
+    resized = Image.new("RGB", after_size, "white")
+    keep, changed, _ = g.check(resized, 0.25)
+    assert keep and changed and g.rect == [0, 0, after_size[0], after_size[1]]
+    # Local cell check works immediately on the resized baseline.
+    edited = resized.copy()
+    ImageDraw.Draw(edited).rectangle((20, 20, 32, 32), fill=(0, 0, 0))
+    assert g.check(edited, 0.5)[1]
+
+
 def test_a_caret_blink_is_no_change_but_typing_next_to_it_is():
     for before, after in ((window(), window(caret_x=308)), (window(caret_x=308), window())):
         g = ChangeGate()
